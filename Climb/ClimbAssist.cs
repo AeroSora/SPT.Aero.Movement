@@ -4,8 +4,15 @@ using UnityEngine;
 
 namespace Aero.Movement.Climb
 {
+    /// <summary>
+    /// Climb height assist. The climb-up is root-motion driven with a fixed vertical reach (about 1.3 m), while server
+    /// mods raise the height the game will start a climb on, so a climb onto a taller obstacle ends short of its top.
+    /// After a ClimbUp (never a ClimbOver) the surface past the lip is probed downward and, if the player ended below it,
+    /// they are lifted onto it in two phases (straight up, then forward) so the move cannot stall against the wall face.
+    /// </summary>
     internal static class ClimbAssist
     {
+        /// <summary>Forward offsets past the lip to probe for the top surface, nearest first.</summary>
         private static readonly float[] ProbeOffsets = { 0.35f, 0.6f, 0.85f };
 
         private static bool _wasClimbingUp;
@@ -18,6 +25,7 @@ namespace Aero.Movement.Climb
 
         internal static bool Active => _until > Time.time;
 
+        /// <summary>The server's climb height ceiling, so the lift budget covers every climb the server allows.</summary>
         private static float ServerClimbMaxHeight()
         {
             if (!Singleton<GlobalConfiguration>.Instantiated) return 1.31f;
@@ -28,6 +36,7 @@ namespace Aero.Movement.Climb
             return h > 0.1f ? h : 1.31f;
         }
 
+        /// <summary>Topmost walkable surface past the lip within the search band; false when there is nothing to stand on.</summary>
         private static bool ProbeSurface(Vector3 feet, Vector3 fwd, float searchTop, float searchBottom, out float surfaceY, out Vector3 standPoint)
         {
             surfaceY = 0f;
@@ -80,7 +89,7 @@ namespace Aero.Movement.Climb
                     Vector3 flat = _target - end;
                     flat.y = 0f;
                     float total = lift + flat.magnitude;
-
+                    // Speed scales with distance, so a short seat reads as a step rather than a snap.
                     _speed = Mathf.Clamp(total / 0.15f, 1.5f, Tuning.ClimbAssistSpeed);
                     _until = Time.time + Mathf.Min(0.8f, total / _speed + 0.15f);
                     Diag.Log($"[ClimbAssist] climb end: y={end.y:F2} surfaceY={surfaceY:F2} lift={lift:F2} fwd={flat.magnitude:F2} speed={_speed:F1}, seating for {_until - Time.time:F2}s");

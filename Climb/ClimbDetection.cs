@@ -7,6 +7,18 @@ using UnityEngine;
 
 namespace Aero.Movement.Climb
 {
+    /// <summary>
+    /// Thin-ledge climbing and climb reach, for the local player only. The climb detector measures the depth of an
+    /// obstacle's top along the approach axis (ObstacleCalculatorModel.MainObstacleLength) and rejects anything
+    /// shallower than MinLength; a thin partition fails that head-on but passes diagonally, where the cross-section is
+    /// longer. Lowering the floor lets the game's own climb fire. Depth is reduce-only and reach increase-only, so a
+    /// server that already allows more keeps its value.
+    ///
+    /// The shared climb settings (GlobalConfiguration ... ClimbSettings) keep their values. The climb checks read them
+    /// through IVaultingRestrictions getters, and those return our values only while the local player's vaulting
+    /// component evaluates (VaultingComponent.Tick) or is built (Player.InitVaultingComponent); bots and other players
+    /// climb as in the game. Fika-safe: this only decides whether the local client may start a climb.
+    /// </summary>
     internal static class ClimbDetection
     {
         private static GlobalConfiguration _source;
@@ -17,6 +29,7 @@ namespace Aero.Movement.Climb
         private static float _reach = float.NaN;
         private static float _autoReach = float.NaN;
 
+        /// <summary>True while the local player's vaulting component is evaluating or being built.</summary>
         private static bool _localScope;
 
         internal static void Apply()
@@ -34,6 +47,7 @@ namespace Aero.Movement.Climb
             _minLength = Mathf.Min(climb.MoveRestrictions.MinLength, depth);
             _autoMinLength = Mathf.Min(climb.AutoMoveRestrictions.MinLength, depth);
 
+            // Reach is a maximum despite the field name (the check is MinDistantToInteract >= distanceToObstacle).
             float reach = Settings.ClimbReach.Value;
             _reach = Mathf.Max(climb.MoveRestrictions.MinDistantToInteract, reach);
             _autoReach = Mathf.Max(climb.AutoMoveRestrictions.MinDistantToInteract, reach);
@@ -42,8 +56,10 @@ namespace Aero.Movement.Climb
                      $"| reach manual {climb.MoveRestrictions.MinDistantToInteract:F2}->{_reach:F2}, auto {climb.AutoMoveRestrictions.MinDistantToInteract:F2}->{_autoReach:F2}");
         }
 
+        /// <summary>The manual climb depth floor the local player gets, or <paramref name="shared"/> before Apply ran.</summary>
         internal static float LocalMinLength(float shared) => float.IsNaN(_minLength) ? shared : _minLength;
 
+        /// <summary>The manual climb reach the local player gets, or <paramref name="shared"/> before Apply ran.</summary>
         internal static float LocalReach(float shared) => float.IsNaN(_reach) ? shared : _reach;
 
         internal static bool IsLocal(VaultingComponent component)

@@ -5,6 +5,9 @@ using UnityEngine;
 
 namespace Aero.Movement
 {
+    /// <summary>
+    /// Player-facing settings. Defaults are the recommended values, so a fresh install plays as intended.
+    /// </summary>
     internal static class Settings
     {
         internal const string GroundSection = "1. Ground Movement";
@@ -17,6 +20,7 @@ namespace Aero.Movement
         internal const string SprintSection = "8. Sprint";
         internal const string KickSection = "9. Door Kick";
 
+        /// <summary>Name of the on/off switch in a section that holds one feature.</summary>
         internal const string EnabledKey = "Enabled";
 
         internal static ConfigEntry<bool> GroundModel;
@@ -110,6 +114,7 @@ namespace Aero.Movement
         }
     }
 
+    /// <summary>Tuning values fixed in this build; they are not exposed as settings.</summary>
     internal static class Tuning
     {
         internal const float StopSpeed = 0.3f;
@@ -140,6 +145,10 @@ namespace Aero.Movement
         internal const float KickFailRecoilMultiplier = 0.4f;
     }
 
+    /// <summary>
+    /// Carries values from the settings of earlier versions into the new entries once, then removes the
+    /// old entries (including those left over from the jump feel's move to Aero.FPTweak and from the removed door ram).
+    /// </summary>
     internal static class ConfigMigration
     {
         private static readonly string[] OldSections =
@@ -205,7 +214,7 @@ namespace Aero.Movement
             }
             if (carried == 0 && removed == 0) return;
             config.Save();
-            Plugin.Log.LogInfo($"Settings migrated from Aero.Movement 1.14: {carried} value(s) carried over, {removed} old entr{(removed == 1 ? "y" : "ies")} removed");
+            Plugin.Log.LogInfo($"Settings migrated from an earlier version: {carried} value(s) carried over, {removed} old entr{(removed == 1 ? "y" : "ies")} removed");
         }
     }
 }

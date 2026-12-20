@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace Aero.Movement.Ground
 {
+    /// <summary>
+    /// Stamina regeneration while severely overweight. Once Overweight >= 1 EFT activates the OverweightIdle
+    /// consumption, whose drain is SelfRestoration + OverweightConsumptionByPose[pose]: it cancels regeneration exactly
+    /// and bleeds on top, so a severely overweight player never recovers. The drain is rewritten to
+    /// SelfRestoration x (1 - percent / 100), a small net recovery. Swapping the Func on the game's own deferred value
+    /// keeps its dirty caching and every SetDirty() the game issues on weight, pose and energy changes.
+    /// </summary>
     internal static class OverweightRegen
     {
         private static PhysicalBase _patched;

@@ -5,6 +5,10 @@ using BepInEx.Logging;
 
 namespace Aero.Movement.Shared
 {
+    /// <summary>
+    /// Loads the Fika sync assembly that sits next to this plugin. Every type that names a Fika type lives in that
+    /// assembly, so without Fika it is never loaded and no reflection scan of this plugin can fail on a missing Fika type.
+    /// </summary>
     internal static class FikaLoader
     {
         internal static bool Load(string pluginDirectory, string fileName, string entryType, ManualLogSource log)

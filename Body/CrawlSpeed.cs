@@ -3,6 +3,11 @@ using UnityEngine;
 
 namespace Aero.Movement.Body
 {
+    /// <summary>
+    /// Prone crawl speed. The crawl is root-motion driven, so scaling the body Animator.speed while in
+    /// ProneMovePlayerState scales movement and animation together. Restored on leaving the state, and never touched
+    /// while the kick holds its own animator speed.
+    /// </summary>
     internal static class CrawlSpeed
     {
         private static bool _applied;

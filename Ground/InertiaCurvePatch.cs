@@ -5,6 +5,13 @@ using UnityEngine;
 
 namespace Aero.Movement.Ground
 {
+    /// <summary>
+    /// Weight-curved inertia: below the weight threshold the vanilla inertia value is cut by a
+    /// flat reduction; above it, a quadratic ramp adds inertia back the heavier you are.
+    /// Postfix on Physical.OnWeightUpdated — NOT the base class: the player override
+    /// never calls base, so a base patch never runs.
+    /// Re-runs the derived assignments verbatim with the curved value. Local player only.
+    /// </summary>
     internal static class InertiaCurvePatch
     {
         [HarmonyPatch(typeof(Physical), nameof(Physical.OnWeightUpdated))]
@@ -24,6 +31,7 @@ namespace Aero.Movement.Ground
             if (Mathf.Approximately(curved, __instance.Inertia)) return;
             __instance.Inertia = curved;
 
+            // Derived values, replicated from the vanilla OnWeightUpdated body
             GlobalConfiguration.InertiaSettings inertia = Singleton<GlobalConfiguration>.Instance.Inertia;
             __instance.SprintAcceleration = VectorTools.InverseLerp(inertia.SprintAccelerationLimits, curved);
             __instance.PreSprintAcceleration = VectorTools.Evaluate(inertia.PreSprintAccelerationLimits, curved);
@@ -36,6 +44,7 @@ namespace Aero.Movement.Ground
             Diag.Log($"[Inertia] weight={weight:F1}kg multiplier={multiplier:F2} inertia={curved:F3}");
         }
 
+        /// <summary>Re-runs the game's weight recompute so a settings change applies without a weight change.</summary>
         internal static void Refresh()
         {
             try

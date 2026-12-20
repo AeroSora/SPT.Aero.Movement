@@ -6,9 +6,15 @@ using UnityEngine;
 
 namespace Aero.Movement.Doors
 {
+    /// <summary>
+    /// Contextual jump key: pressing jump while a breachable door is centered in view (within
+    /// "Kick Door Range") kicks it instead of jumping; everywhere else, jump fires instantly
+    /// and untouched. Decision is made in a single TryJump prefix — no detection windows, no
+    /// input latency in either direction (the double-tap scheme's fatal flaws). While the kick
+    /// is on cooldown the jump proceeds normally so the key is never dead.
+    /// </summary>
     internal static class ContextualJumpPatch
     {
-        private static float _lastBlockLog = -1f;
 
         [HarmonyPatch(typeof(MovementContext), nameof(MovementContext.TryJump))]
         [HarmonyPrefix]
@@ -18,16 +24,6 @@ namespace Aero.Movement.Doors
 
             Player player = Singleton<GameWorld>.Instance?.MainPlayer;
 
-            if (player != null && Time.time - _lastBlockLog > 0.25f)
-            {
-                bool physCanJump = player.Physical?.CanJump ?? true;
-                bool mcCanJump = __instance.CanJump;
-                if (!physCanJump || !mcCanJump)
-                {
-                    _lastBlockLog = Time.time;
-                    Diag.Log(DiagChannel.Jump, $"[JumpBlock] denied: physCanJump(stamina)={physCanJump} mcCanJump={mcCanJump} pose={__instance.PoseLevel:F2} grounded={__instance.IsGrounded} state={__instance.CurrentState?.GetType().Name}");
-                }
-            }
 
             if (!Settings.JumpKick.Value || !Settings.Kick.Value) return true;
             if (Time.time < Kick.CooldownUntil) return true;
@@ -36,6 +32,8 @@ namespace Aero.Movement.Doors
             Door door = DoorBreacher.FindBreachableDoor(player, logRejects: false);
             if (door == null) return true;
 
+            // Always log a converted jump — rare (only when a breachable door is centered), so
+            // not spammy, and it directly reveals contextual-kick eating tight-space jumps.
             Diag.Log(DiagChannel.Jump, $"[JumpBlock] jump->kick: contextual hit door '{door.Id}'");
             Kick.TryFire(player, __instance);
             return false;

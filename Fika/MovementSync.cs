@@ -11,6 +11,14 @@ using UnityEngine;
 
 namespace Aero.Movement.Fika
 {
+    /// <summary>
+    /// Fika sync for the two things that MUST replicate: kick animations and door
+    /// breaches (including the reverse swing, which vanilla/Fika door sync would replay in the
+    /// wrong direction). Lean/inertia/jump feel stay local by design.
+    ///
+    /// This file builds into Aero.Movement.Fika.dll, which Aero.Movement loads only when Fika is installed; Init hands
+    /// the broadcasts to the plugin as delegates.
+    /// </summary>
     public static class MovementSync
     {
         public static void Init()
@@ -83,7 +91,7 @@ namespace Aero.Movement.Fika
             try
             {
                 if (!CoopHandler.TryGetCoopHandler(out var ch)) return;
-                if (ch.MyPlayer != null && pkt.NetId == ch.MyPlayer.NetId) return;
+                if (ch.MyPlayer != null && pkt.NetId == ch.MyPlayer.NetId) return; // own loopback
 
                 if (pkt.Type == MovementSyncPacket.TypeKick)
                 {

@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace Aero.Movement
 {
+    /// <summary>
+    /// The player's body Animator behind EFT's IAnimator wrapper, and the layer-0 state hashes captured in raid.
+    /// </summary>
     internal static class BodyAnimator
     {
         internal const int KickStateShortHash = 1839983112;
@@ -14,6 +17,7 @@ namespace Aero.Movement
         private static Animator _cached;
         private static object _cachedSource;
 
+        /// <summary>Unwraps EFT's IAnimator wrapper to the Unity Animator.</summary>
         internal static Animator Get(object playerAnimator)
         {
             if (playerAnimator == null) return null;
@@ -28,6 +32,7 @@ namespace Aero.Movement
             catch { return null; }
         }
 
+        /// <summary>The local body Animator, cached per PlayerAnimator instance (the unwrap is reflection).</summary>
         internal static Animator GetCached(MovementContext mc)
         {
             object source = mc?.PlayerAnimator;

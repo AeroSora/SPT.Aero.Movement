@@ -3,6 +3,13 @@ using HarmonyLib;
 
 namespace Aero.Movement.Body
 {
+    /// <summary>
+    /// Lean speed, for the local player only. Two paths smooth the tilt: MovementContext.InertiaSmoothTilt steps by the
+    /// per-character _maxTiltStep (vanilla 25), which is scaled on the local MovementContext; LegacySmoothTilt lerps by
+    /// deltaTime * EFTHardSettings.TILT_CHANGING_SPEED, a setting every character shares, so instead of changing it the
+    /// local player's deltaTime is scaled in that call. Bots and other players lean at the game's speed. The lean angle
+    /// is LeanPatch's input scaling.
+    /// </summary>
     internal static class LeanTuning
     {
         private static float _origMaxTiltStep = float.NaN;

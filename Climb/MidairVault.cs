@@ -3,6 +3,13 @@ using UnityEngine;
 
 namespace Aero.Movement.Climb
 {
+    /// <summary>
+    /// Midair ledge grab. VaultGatePatches open the grounded and jump gates; here a held grab key while airborne
+    /// re-tests MovementContext.TryVaulting at a fixed rate and, on success, CrossFades the body animator straight into
+    /// the vault or climb entry state (the Mecanim graph has no Jump-to-Vault edge, so parameters alone never get there).
+    /// The state's IPlayerStateContainerBehaviour bridges to the managed ClimbOver/ClimbUp state, which owns the root
+    /// motion. Other players see it through the Fika vault packet when Fika is installed.
+    /// </summary>
     internal static class MidairVault
     {
         private static bool _wasAirborne;
@@ -28,7 +35,7 @@ namespace Aero.Movement.Climb
                 else
                 {
                     Diag.Log(DiagChannel.Climb, $"[MidairVault] landed after {Time.time - _airborneSince:F2}s with {_checksThisJump} grab check(s)");
-
+                    // A trigger that never engaged leaves DoVault/DoClimb set; clear them so no phantom vault fires later.
                     if (_triggeredAt > 0f && !_engaged)
                     {
                         mc.PlayerAnimator.SetDoVault(doVaulting: false);
@@ -39,6 +46,8 @@ namespace Aero.Movement.Climb
                 }
             }
 
+            // After a trigger, wait for the animator to enter the vault state; the wait is also a lockout, so it must be
+            // short (a frame or two is normal) or a pre-held key would spend the jump unable to retry.
             float checkInterval = 1f / Tuning.LedgeGrabCheckRate;
             float engageTimeout = Mathf.Max(0.25f, checkInterval);
             if (_triggeredAt > 0f && !_engaged)
@@ -56,8 +65,9 @@ namespace Aero.Movement.Climb
                 }
             }
 
+            // Raw Input: while airborne W and Space are both held, so KeyboardShortcut.IsPressed() is always false.
             if (!airborne || !Input.GetKey(Settings.GrabKey.Value.MainKey)) return;
-
+            // One trigger at a time: TryVaulting has side effects (OnVaulting, RemoveLeftHandItem).
             if (_triggeredAt > 0f || Time.time < _nextAttemptAt) return;
 
             _checksThisJump++;
@@ -72,6 +82,7 @@ namespace Aero.Movement.Climb
                 _triggeredAt = Time.time;
                 _engaged = false;
 
+                // Hauling yourself up a ledge works the arms.
                 if (player.Physical?.HandsStamina != null)
                 {
                     var hands = player.Physical.HandsStamina;
@@ -87,6 +98,8 @@ namespace Aero.Movement.Climb
             }
         }
 
+        /// <summary>Replays a midair vault on an observed (remote) player: the observed animator lacks the same
+        /// Jump-to-Vault edge, so remote grabs would otherwise play only after landing.</summary>
         internal static void PlayOnObserved(Player player, bool isVault)
         {
             try

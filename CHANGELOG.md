@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+### Fixed
+- Landing from a jump with a movement key held no longer stops you dead or snaps the camera: your speed carries through the landing, as it already did out of a sprint.
+- Slowing from full speed to a slow walk no longer lurches forward for a moment; the slowdown follows the game's own walking speeds.
+
 ## 0.2.0
 
 ### New

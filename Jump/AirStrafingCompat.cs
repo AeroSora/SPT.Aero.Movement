@@ -3,6 +3,14 @@ using BepInEx.Configuration;
 
 namespace Aero.Movement.Jump
 {
+    /// <summary>
+    /// Air Strafing (com.dark.airstrafing) replaces JumpPlayerState.ProcessJumpMovement with a prefix that returns false,
+    /// as JumpCurvePatch does. Harmony runs every prefix even after one returns false, so with both installed each moved
+    /// the player in the same frame and the air motion was applied twice. While Air Strafing is loaded and its own
+    /// "Enable air strafing" setting is on, it owns the air step and JumpCurvePatch's replacement stands aside (Aero's
+    /// ascent/descent curve is not applied to those jumps); everything else in Aero.Movement is unaffected. Its setting is
+    /// read live, so switching it off in-game gives the air step back to Aero.Movement.
+    /// </summary>
     internal static class AirStrafingCompat
     {
         internal const string Guid = "com.dark.airstrafing";
@@ -11,6 +19,7 @@ namespace Aero.Movement.Jump
         private static ConfigEntry<bool> _enabled;
         private static bool? _lastOwned;
 
+        /// <summary>True while Air Strafing is loaded and its air control is on.</summary>
         internal static bool OwnsAirStep
         {
             get

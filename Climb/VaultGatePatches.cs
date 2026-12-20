@@ -3,6 +3,15 @@ using HarmonyLib;
 
 namespace Aero.Movement.Climb
 {
+    /// <summary>
+    /// Patches that open the two vault gates blocking midair vaulting:
+    ///  - VaultingComponent.CanVaulting: the availability gate — we replicate it minus the
+    ///    IsGrounded check (IsActive / IsVaulting / backward-input / terrain checks kept).
+    ///  - VaultingComponent.GetVaultingStrategy: we replicate it minus PlayerAnimatorIsJumpSetted,
+    ///    which otherwise blocks vaulting for the whole duration of a jump.
+    /// Both prefixes pass through to the original when the feature is off.
+    /// GetAutoVaultingStrategy is left untouched (vanilla auto-vault keeps its jump block).
+    /// </summary>
     internal static class VaultGatePatches
     {
         [HarmonyPatch(typeof(VaultingComponent), nameof(VaultingComponent.CanVaulting))]
